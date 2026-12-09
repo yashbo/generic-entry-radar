@@ -61,7 +61,7 @@ class Radar:
         if generate and explain.available()[0]:
             text, report = explain.explain_checked(facts)
             return {"source": "brief" if report["fallback"] else "llm", "text": text,
-                    "verified": not report["fallback"], "model": explain.MODEL, "issues": report["issues"]}
+                    "verified": not report["fallback"], "model": explain.provider().model, "issues": report["issues"]}
         return {"source": "brief", "text": explain.brief_as_markdown(facts), "verified": True, "model": None, "issues": []}
 
 

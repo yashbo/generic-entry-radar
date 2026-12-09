@@ -1,0 +1,12 @@
+# Render Blueprint: free-tier deploy of the API from this repo's Dockerfile. No secrets are needed.
+# Render dashboard -> New -> Blueprint -> pick this repo. Free services sleep after inactivity (slow first request).
+services:
+  - type: web
+    name: entry-radar-api
+    runtime: docker
+    plan: free
+    dockerCommand: ./docker-entrypoint.sh api
+    healthCheckPath: /health
+    envVars:
+      - key: LLM_PROVIDER
+        value: none   # stored, re-verified answers and verified briefs; no LLM or key on the free tier

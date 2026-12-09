@@ -175,7 +175,7 @@ def test_month_and_year_only_bottom_line():
 def test_every_failed_attempt_is_recorded(monkeypatch=None):
     answers = iter(["**Bottom line:** entry on 2031-03-01.", "* Exclusivity code EX-485 applies."])
     real = explain.explain
-    explain.explain = lambda facts: next(answers)
+    explain.explain = lambda facts, prov=None: next(answers)
     try:
         md, report = explain.explain_checked(FACTS)
     finally:

@@ -77,7 +77,7 @@ with st.sidebar:
     st.divider()
     ok, msg = explain.available()
     st.caption(("🟢 LLM explainer: " + msg) if ok else
-               "⚪ AI explanations run locally with Ollama; this copy shows verified briefs instead.")
+               "⚪ AI explanations need a local LLM (Ollama by default, see LLM_PROVIDER); this copy shows verified briefs instead.")
 
 view = table[table["status"].isin(statuses)]
 if q:
@@ -228,7 +228,7 @@ elif not ok:
     st.markdown(explain.brief_as_markdown(facts))
 if ok and st.button("Explain this drug's generic-entry outlook", type="primary"):
     try:
-        with st.spinner(f"Writing and fact-checking with {explain.MODEL} ..."):
+        with st.spinner(f"Writing and fact-checking with {explain.provider().model} ..."):
             text, report = explain.explain_checked(facts)
         if report["fallback"]:
             st.warning("The model's explanation failed the fact check twice, so here is the verified brief instead: "

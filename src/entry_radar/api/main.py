@@ -42,7 +42,8 @@ def create_app(radar: Radar | None = None) -> FastAPI:
     def health(request: Request) -> Health:
         r = state(request)
         return Health(status="ok", drugs=len(r.table), demo_data=r.demo,
-                      model_loaded=bool(r.table["p_generic"].notna().any()), llm_available=explain.available()[0])
+                      model_loaded=bool(r.table["p_generic"].notna().any()), llm_available=explain.available()[0],
+                      llm_provider=explain.provider().name)
 
     @app.get("/drugs", response_model=DrugPage, tags=["drugs"])
     def list_drugs(

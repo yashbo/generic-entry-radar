@@ -19,7 +19,7 @@ flowchart LR
     R --> API[FastAPI service<br/>entry_radar.api]
     R --> UI[Streamlit dashboard<br/>app.py]
     R --> B[explain.build_brief<br/>facts to labelled sentences]
-    B --> L[LLM via Ollama]
+    B --> L[LLM provider<br/>Ollama / none / optional hosted]
     L --> G[grounding.py<br/>fact check + retry]
     G --> API
     G --> UI
@@ -29,7 +29,7 @@ flowchart LR
 |---|---|---|
 | Domain logic | `src/entry_radar/entry.py`, `orange_book.py`, `piv.py`, `partd.py` | Pure pandas, tested on a synthetic fixture |
 | Scoring model | `attractiveness.py`, `features.py`, `backtest.py` | Logistic regression on point-in-time features. See [docs/ml.md](docs/ml.md) |
-| GenAI | `explain.py`, `grounding.py`, `explanations.py` | Brief builder, Ollama client, fact-check guardrail, pre-verified stored answers |
+| GenAI | `explain.py`, `grounding.py`, `explanations.py`, `llm/` | Brief builder, pluggable LLM providers, fact-check guardrail, pre-verified stored answers |
 | API | `src/entry_radar/api/` | FastAPI, Pydantic schemas, OpenAPI docs at `/docs` |
 | UI | `app.py`, `pages/` | Streamlit, reads the same `radar` module as the API |
 
@@ -83,13 +83,34 @@ Every explanation response says where the text came from (`stored`, `llm` or `br
 
 Small local models misread raw JSON, so the design is **code analyses, model writes**: `build_brief` computes the dates and groups the patents, the model rewrites the brief, and `grounding.py` rejects any answer with an unsupported date, number, patent or code, a wrong bottom-line date, or a patent under the wrong type. A failed check gets one retry, then the verified brief is shown instead. Answers pre-written for about 300 drugs are re-checked against current data every time they are served. Measured results and the failure analysis are in [docs/ml.md](docs/ml.md).
 
+## LLM providers (no key needed)
+
+The text generator is a small interface (`src/entry_radar/llm/`), chosen with `LLM_PROVIDER`. The brief builder, fact check, retry and fallback sit outside it, so every backend gets the same guardrails.
+
+| `LLM_PROVIDER` | What it does | Needs |
+|---|---|---|
+| `ollama` (default) | Local model through [Ollama](https://ollama.com) | nothing but Ollama |
+| `none` | No generation. Serves stored answers (re-verified on every request) or the deterministic brief | nothing |
+| `anthropic`, `openai` | Optional hosted backends, off unless selected, never used in tests or CI | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` |
+
+Adding another backend is one class with `available()` and `stream()`.
+
+## Deploy
+
+```bash
+docker compose up                    # API :8000 and dashboard :8501, no LLM, no keys
+docker compose --profile llm up      # also starts a local Ollama
+```
+
+`render.yaml` is a free-tier [Render](https://render.com) Blueprint for the API (`LLM_PROVIDER=none`, no secrets). The dashboard is hosted on Streamlit Community Cloud.
+
 ## Data setup
 1. Download **Orange Book Data Files (compressed)** in a browser from the [FDA site](https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files) (scripted downloads are blocked) and save the zip into `data/`.
 2. `python -m entry_radar.fetch_data` extracts it to `data/orange_book/`.
 3. Optional LLM: install [Ollama](https://ollama.com) and `ollama pull llama3.2:3b`. `OLLAMA_MODEL` selects another model.
 4. Optional extras: `python -m entry_radar.fetch_history` (backtest editions), `python -m entry_radar.fetch_partd` (Medicare spend), `python -m entry_radar.attractiveness` (retrain the model). Details in [docs/ml.md](docs/ml.md).
 
-Configuration is by environment variable: `RADAR_DATA_DIR`, `RADAR_ROOT`, `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `LOG_LEVEL`, `HOST`, `PORT`.
+Configuration is by environment variable: `LLM_PROVIDER`, `RADAR_DATA_DIR`, `RADAR_ROOT`, `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_NUM_CTX`, `LOG_LEVEL`, `HOST`, `PORT`.
 
 ## Development
 
@@ -99,7 +120,7 @@ make type   # mypy
 make test   # pytest with coverage
 ```
 
-CI (`.github/workflows/ci.yml`) runs all three on every PR, then builds the Docker image and smoke-tests the API container.
+CI (`.github/workflows/ci.yml`) runs all three on every PR, then a **regression suite for the GenAI guardrail** (`pytest -m regression`), then builds the Docker image and smoke-tests the API container. The regression suite needs no LLM or key. It replays the 289 stored model answers through the current fact checker, injects hallucinations (fake patent numbers, codes, dates, percentages) into each of them and requires every one to be caught, and checks the checker never starts accepting an answer it once rejected.
 
 ## Repository layout
 ```

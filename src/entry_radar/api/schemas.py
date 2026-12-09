@@ -48,3 +48,4 @@ class Health(BaseModel):
     demo_data: bool
     model_loaded: bool
     llm_available: bool
+    llm_provider: str = Field(description="Configured LLM_PROVIDER: ollama, none, anthropic or openai")

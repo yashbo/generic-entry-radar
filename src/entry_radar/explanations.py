@@ -98,13 +98,13 @@ def main() -> int:
             stats["failed"] += 1
             store.pop(appl_no, None)  # never keep an answer that no longer matches
             failures[appl_no] = {"trade_name": facts["trade_name"], "brief": explain.build_brief(facts),
-                                 "model": explain.MODEL, "generated": today.strftime("%Y-%m-%d"),
+                                 "model": explain.provider().model, "generated": today.strftime("%Y-%m-%d"),
                                  "attempts": report["history"]}
             continue
         failures.pop(appl_no, None)
         stats["passed"] += 1
         store[appl_no] = {"trade_name": facts["trade_name"], "text": text, "brief": explain.build_brief(facts),
-                          "model": explain.MODEL, "generated": today.strftime("%Y-%m-%d"),
+                          "model": explain.provider().model, "generated": today.strftime("%Y-%m-%d"),
                           "attempts": report["attempts"]}
         if i % 10 == 0:
             _save(store, stats, failures)
@@ -120,9 +120,9 @@ def load_failures(path: Path = FAILURES) -> dict[str, Any]:
 
 
 def _save(store: dict[str, Any], stats: dict[str, int], failures: dict[str, Any]) -> None:
-    STORE.write_text(json.dumps({"model": explain.MODEL, "stats": stats, "explanations": store},
+    STORE.write_text(json.dumps({"model": explain.provider().model, "stats": stats, "explanations": store},
                                 indent=1, ensure_ascii=False), encoding="utf-8")
-    FAILURES.write_text(json.dumps({"model": explain.MODEL, "failures": failures},
+    FAILURES.write_text(json.dumps({"model": explain.provider().model, "failures": failures},
                                    indent=1, ensure_ascii=False), encoding="utf-8")
 
 

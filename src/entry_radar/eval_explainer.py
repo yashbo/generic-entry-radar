@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from entry_radar.grounding import bottom_line_ok, type_mismatches, unsupported
+from entry_radar.llm.base import GenerationTimeout
 from entry_radar.paths import ROOT
 
 warnings.filterwarnings("ignore")
@@ -29,10 +30,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--model", default=None, help="Override OLLAMA_MODEL")
+    ap.add_argument("--provider", default=None, help="Override LLM_PROVIDER (ollama, anthropic, openai)")
     ap.add_argument("--out", default=None, help="Results file (default data/explainer_eval.json)")
     args = ap.parse_args()
     if args.model:
         os.environ["OLLAMA_MODEL"] = args.model
+    if args.provider:
+        os.environ["LLM_PROVIDER"] = args.provider
     from entry_radar import entry, explain, orange_book, piv
 
     ok, msg = explain.available()
@@ -65,7 +69,7 @@ def main() -> int:
         timed_out = False
         try:
             text = explain.explain(facts)
-        except explain.GenerationTimeout:
+        except GenerationTimeout:
             text, timed_out = "", True
         secs = time.time() - t0
         bad = unsupported(text, brief, today)
@@ -81,7 +85,7 @@ def main() -> int:
               f"{'PASS' if ok else 'FAIL'}{' (timeout)' if timed_out else ''}  unsupported={n_bad}{'' if not n_bad else bad}  "
               f"bottom_line={bl}  type_errors={tm or 0}")
 
-    summary = {"model": explain.MODEL, "n": len(results),
+    summary = {"model": explain.provider().model, "n": len(results),
                "passed_all_checks": sum(r["pass"] for r in results),
                "no_unsupported_items": sum(r["n_unsupported"] == 0 for r in results),
                "bottom_line_correct": sum(r["bottom_line_ok"] is not False for r in results),

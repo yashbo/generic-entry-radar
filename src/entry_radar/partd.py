@@ -21,7 +21,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+from entry_radar.paths import ROOT
+
 PARTD_DIR = ROOT / "data" / "partd"
 CACHE = PARTD_DIR / "spend_long.csv"
 
@@ -131,7 +132,7 @@ def spend_features(table: pd.DataFrame, long: pd.DataFrame | None, as_of: pd.Tim
     """Per-NDA spend features for the given edition date (NaN when no data year exists)."""
     out = pd.DataFrame({"appl_no": table["appl_no"].to_numpy()}, index=table.index)
     year = spend_year(long, as_of) if long is not None else None
-    if year is None:
+    if long is None or year is None:
         out["log_brand_spend"] = np.nan
         out["log_molecule_spend"] = np.nan
         return out

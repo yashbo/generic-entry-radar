@@ -230,7 +230,7 @@ def explain_checked(facts: dict[str, Any], attempts: int = 2) -> tuple[str, dict
 
     Returns (markdown, report) where report has pass/issues/attempts/fallback/history.
     """
-    import grounding
+    from entry_radar import grounding
 
     brief = build_brief(facts)
     report: dict = {}

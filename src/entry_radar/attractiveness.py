@@ -10,7 +10,7 @@ Evaluation:
     restricted to drugs never seen in training
 Baselines: base rate, and a one-feature model ("molecule already has generics elsewhere").
 
-Run: python generic_entry_radar/attractiveness.py
+Run: python -m entry_radar.attractiveness
 """
 from __future__ import annotations
 
@@ -30,14 +30,9 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-import backtest
-import entry
-import features
-import orange_book
-import partd
-import piv
+from entry_radar import backtest, entry, features, orange_book, partd, piv
+from entry_radar.paths import ROOT
 
-ROOT = Path(__file__).resolve().parent
 MODEL_DIR = ROOT / "data" / "model"
 MODEL_PATH = MODEL_DIR / "attractiveness.joblib"
 METRICS_PATH = MODEL_DIR / "metrics.json"

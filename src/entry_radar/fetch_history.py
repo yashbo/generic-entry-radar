@@ -13,7 +13,8 @@ from pathlib import Path
 
 import requests
 
-ROOT = Path(__file__).resolve().parent
+from entry_radar.paths import ROOT
+
 HIST_DIR = ROOT / "data" / "history"
 OLD_URL = "www.fda.gov/downloads/Drugs/InformationOnDrugs/UCM163762.zip"
 NEW_URL = "fda.gov/media/76860/download"

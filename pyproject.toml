@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "entry-radar"
+version = "0.1.0"
+description = "Generic drug entry estimates from the FDA Orange Book, with a fact-checked LLM explainer."
+requires-python = ">=3.12"
+dependencies = [
+  "pandas", "numpy", "requests", "scikit-learn", "joblib", "openpyxl",
+]
+
+[project.optional-dependencies]
+api = ["fastapi", "uvicorn[standard]"]
+ui = ["streamlit", "plotly"]
+dev = ["pytest", "pytest-cov", "httpx", "ruff", "mypy", "pandas-stubs", "types-requests"]
+
+[project.scripts]
+entry-radar-api = "entry_radar.api.main:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008", "B905", "UP007", "UP035", "UP045"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+files = ["src/entry_radar"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"app.py" = ["E402"]
+"pages/*" = ["E402"]
+
+[[tool.mypy.overrides]]
+module = ["entry_radar.backtest"]
+ignore_errors = true  # pandas-stubs cannot type the groupby/offset arithmetic here

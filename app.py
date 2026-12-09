@@ -1,7 +1,7 @@
 """Generic Entry Radar: Streamlit dashboard.
 
 Run from the project folder:
-    python -m streamlit run generic_entry_radar/app.py
+    streamlit run app.py
 """
 from __future__ import annotations
 
@@ -13,17 +13,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
-
-import attractiveness  # noqa: E402
-import entry  # noqa: E402
-import explain  # noqa: E402
-import orange_book  # noqa: E402
-import partd  # noqa: E402
-import piv  # noqa: E402
-import radar  # noqa: E402
-import explanations  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))  # run without installing the package
+from entry_radar import attractiveness, explain, explanations, orange_book, radar
+from entry_radar.paths import ROOT
 
 REAL_DIR = Path(os.environ.get("RADAR_DATA_DIR", orange_book.DEFAULT_DIR))
 DEMO_DIR = ROOT / "tests" / "fixtures" / "orange_book"
@@ -66,7 +58,7 @@ if demo:
     st.warning(
         "Showing **synthetic demo data**. Download the Orange Book zip from "
         "[FDA](https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files), "
-        "save it in `generic_entry_radar/data/`, run `python generic_entry_radar/fetch_data.py`, then rerun the app."
+        "save it in `data/`, run `python -m entry_radar.fetch_data`, then rerun the app."
     )
 
 # ---------------------------------------------------------------- filters
@@ -109,7 +101,7 @@ c2.metric("Protected", f"{len(protected):,}")
 c3.metric("Ends ≤ 3 yrs", f"{len(soon):,}")
 c4.metric("…generic likely", f"{(soon['p_generic'] >= 50).sum():,}" if has_model else "n/a",
           help="Of those, how many the model gives ≥ 50% chance of a generic within 2 years. "
-               "Train it with: python generic_entry_radar/attractiveness.py")
+               "Train it with: python -m entry_radar.attractiveness")
 c5.metric("Open, no generic", f"{(table['status'] == 'Open: no listed barrier, no generic').sum():,}")
 n_challenged = protected["piv_first_date"].notna().sum()
 if n_challenged:

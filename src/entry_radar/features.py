@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-import entry
-import partd
-import piv
-from orange_book import OrangeBook
+from entry_radar import entry, partd, piv
+from entry_radar.orange_book import OrangeBook
 
 PRE_1982 = pd.Timestamp("1982-01-01")  # "Approved Prior to Jan 1, 1982" parses to NaT
 

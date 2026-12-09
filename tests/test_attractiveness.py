@@ -1,19 +1,14 @@
 """Feature, label and scoring tests on the synthetic fixtures.
 Run: python generic_entry_radar/tests/test_attractiveness.py"""
-import sys
 import warnings
-from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from entry_radar.paths import ROOT
+
 warnings.filterwarnings("ignore")
 
-import attractiveness  # noqa: E402
-import entry  # noqa: E402
-import features  # noqa: E402
-import orange_book  # noqa: E402
+from entry_radar import attractiveness, entry, features, orange_book
 
 FIX = ROOT / "tests" / "fixtures"
 TODAY = pd.Timestamp("2026-11-26")
@@ -58,7 +53,8 @@ SPEND = pd.DataFrame({
 
 def test_spend_is_point_in_time_and_matches_brand_and_molecule():
     import numpy as np
-    import partd
+
+    from entry_radar import partd
     old = orange_book.load(FIX / "history" / "2020-01-01")
     as_of = pd.Timestamp("2020-01-01")
     t = entry.build_entry_table(old, today=as_of)
@@ -73,7 +69,7 @@ def test_spend_is_point_in_time_and_matches_brand_and_molecule():
 
 
 def test_molecule_key_ignores_order_and_separators():
-    import partd
+    from entry_radar import partd
     assert partd.molecule_key("Abacavir/Lamivudine") == partd.molecule_key("LAMIVUDINE; ABACAVIR")
 
 

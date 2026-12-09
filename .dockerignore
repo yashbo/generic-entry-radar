@@ -6,3 +6,9 @@ data/history/
 data/*.zip
 data/partd/*.zip
 data/partd/DSD_PTD_*.csv
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.github/
+docs/

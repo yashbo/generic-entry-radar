@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+from entry_radar.paths import ROOT
+
 PIV_DIR = ROOT / "data" / "piv"
 
 COLS = {
@@ -39,7 +41,7 @@ DATE_COLS = ["piv_date", "decision_180", "ftf_approval", "ftf_marketing", "last_
 PRE_MMA = pd.Timestamp("2003-12-08")
 
 
-def _to_date(v) -> pd.Timestamp:
+def _to_date(v) -> Any:
     if isinstance(v, pd.Timestamp) or hasattr(v, "year"):
         return pd.Timestamp(v)
     m = re.search(r"\d{1,2}/\d{1,2}/\d{4}", str(v or ""))

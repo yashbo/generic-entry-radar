@@ -5,8 +5,8 @@ The zip contains tilde-delimited products.txt, patent.txt and exclusivity.txt.
 
 FDA's site often blocks scripted downloads, so the usual path is:
   1. Download the "Orange Book Data Files (compressed)" zip in your browser.
-  2. Put it in generic_entry_radar/data/ (any name ending in .zip), or pass --zip PATH.
-  3. Run: python generic_entry_radar/fetch_data.py
+  2. Put it in data/ (any name ending in .zip), or pass --zip PATH.
+  3. Run: python -m entry_radar.fetch_data
 """
 from __future__ import annotations
 
@@ -18,8 +18,10 @@ from pathlib import Path
 
 import requests
 
+from entry_radar.paths import ROOT
+
 ORANGE_BOOK_URL = "https://www.fda.gov/media/76860/download"
-ROOT = Path(__file__).resolve().parent
+
 DATA_DIR = ROOT / "data" / "orange_book"
 EXPECTED = {"products.txt", "patent.txt", "exclusivity.txt"}
 

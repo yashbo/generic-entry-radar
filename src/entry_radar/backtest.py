@@ -12,7 +12,7 @@ For each archived Orange Book edition (as-of date E):
 Caveats: ANDA approval is not commercial launch (settlements can delay launch), and
 ingredient names occasionally change between editions, so a few matches are missed.
 
-Run: python generic_entry_radar/backtest.py
+Run: python -m entry_radar.backtest
 """
 from __future__ import annotations
 
@@ -21,10 +21,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import entry
-import orange_book
+from entry_radar import entry, orange_book
+from entry_radar.paths import ROOT
 
-ROOT = Path(__file__).resolve().parent
 HIST_DIR = ROOT / "data" / "history"
 OUT_DIR = ROOT / "data" / "backtest"
 PREDICTORS = ("all_listed", "carveout", "compound")
@@ -117,7 +116,9 @@ def summarize(rows: pd.DataFrame, horizon_years: int = HORIZON_YEARS) -> pd.Data
             m = clean[pred <= mature_cut]
             e = m[f"err_{name}"]  # NaN where no generic observed
             n = len(m)
-            pct = (lambda mask: round(100 * mask.sum() / n, 1) if n else np.nan)
+            def pct(mask, n=n):
+                return round(100 * mask.sum() / n, 1) if n else np.nan
+
             obs = e.dropna()
             rec = {
                 "as_of": as_of.date(),

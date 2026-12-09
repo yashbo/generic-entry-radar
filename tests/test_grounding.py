@@ -1,17 +1,10 @@
 """Brief builder and grounding checks (no LLM needed).
 Run: python generic_entry_radar/tests/test_grounding.py"""
-import sys
-from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import entry  # noqa: E402
-import explain  # noqa: E402
-import grounding  # noqa: E402
-import orange_book  # noqa: E402
+from entry_radar import entry, explain, grounding, orange_book
+from entry_radar.paths import ROOT
 
 TODAY = pd.Timestamp("2026-11-26")
 OB = orange_book.load(ROOT / "tests" / "fixtures" / "orange_book")

@@ -1,7 +1,7 @@
 """Pre-written, fact-checked AI explanations for the hosted app (which has no LLM).
 
 Generate locally with Ollama:
-    python generic_entry_radar/explanations.py --limit 300
+    python -m entry_radar.explanations --limit 300
 
 Each drug goes through the same pipeline as the app's Explain button (write, fact-check against
 the brief, one retry). Only answers that pass are stored, together with the brief they were
@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 import warnings
 from pathlib import Path
@@ -21,11 +20,8 @@ from typing import Any
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
-
-import explain  # noqa: E402
-import grounding  # noqa: E402
+from entry_radar import explain, grounding
+from entry_radar.paths import ROOT
 
 STORE = ROOT / "data" / "explanations.json"
 FAILURES = ROOT / "data" / "explanation_failures.json"  # why each failed drug failed, attempt by attempt
@@ -72,8 +68,7 @@ def main() -> int:
     ap.add_argument("--redo", action="store_true", help="Regenerate drugs that already have a stored answer")
     args = ap.parse_args()
 
-    import orange_book
-    import radar
+    from entry_radar import orange_book, radar
 
     ok, msg = explain.available()
     if not ok:

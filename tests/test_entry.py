@@ -1,15 +1,9 @@
-"""Tests on a synthetic Orange Book fixture. Run: python -m pytest generic_entry_radar/tests
-or simply: python generic_entry_radar/tests/test_entry.py"""
-import sys
-from pathlib import Path
+"""Tests on a synthetic Orange Book fixture. Run: pytest"""
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import entry  # noqa: E402
-import orange_book  # noqa: E402
+from entry_radar import entry, orange_book
+from entry_radar.paths import ROOT
 
 TODAY = pd.Timestamp("2026-11-26")
 OB = orange_book.load(ROOT / "tests" / "fixtures" / "orange_book")

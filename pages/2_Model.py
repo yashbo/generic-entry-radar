@@ -10,10 +10,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # run without installing the package
 
-import attractiveness  # noqa: E402
+from entry_radar import attractiveness
 
 st.set_page_config(page_title="Model · Generic Entry Radar", page_icon="📡", layout="wide")
 st.title("Generic attractiveness model")

@@ -4,14 +4,13 @@ For a sample of drugs, generate an explanation and flag every patent number,
 exclusivity code, full date or year that does NOT appear in the facts the model was given.
 Unsupported items are likely hallucinations.
 
-Run: python generic_entry_radar/eval_explainer.py [--n 8] [--model llama3.2:3b]
+Run: python -m entry_radar.eval_explainer [--n 8] [--model llama3.2:3b]
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import re
 import sys
 import time
 import warnings
@@ -19,11 +18,11 @@ from pathlib import Path
 
 import pandas as pd
 
-warnings.filterwarnings("ignore")
-ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "data" / "explainer_eval.json"
+from entry_radar.grounding import bottom_line_ok, type_mismatches, unsupported
+from entry_radar.paths import ROOT
 
-from grounding import bottom_line_ok, claims, type_mismatches, unsupported  # noqa: E402,F401
+warnings.filterwarnings("ignore")
+OUT = ROOT / "data" / "explainer_eval.json"
 
 
 def main() -> int:
@@ -34,11 +33,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.model:
         os.environ["OLLAMA_MODEL"] = args.model
-    sys.path.insert(0, str(ROOT))
-    import entry
-    import explain
-    import orange_book
-    import piv
+    from entry_radar import entry, explain, orange_book, piv
 
     ok, msg = explain.available()
     if not ok:

@@ -1,17 +1,13 @@
 """Paragraph IV list parsing and point-in-time features, on a generated mini spreadsheet.
 Run: python tests/test_piv.py"""
 import datetime as dt
-import sys
 import tempfile
 from pathlib import Path
 
 import openpyxl
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import piv  # noqa: E402
+from entry_radar import piv
 
 HEADER = ["DRUG NAME", "DOSAGE FORM", "STRENGTH", "RLD/NDA", "DATE OF SUBMISSION", "NUMBER OF ANDAs SUBMITTED",
           "180-DAY STATUS", "180-DAY DECISION POSTING DATE", "DATE OF FIRST APPLICANTAPPROVAL",

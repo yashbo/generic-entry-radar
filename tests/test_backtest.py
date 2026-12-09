@@ -1,14 +1,10 @@
 """Backtest tests: a synthetic old-format 2020 edition scored against the main fixture.
-Run: python tests/test_backtest.py"""
-import sys
-from pathlib import Path
+Run: python generic_entry_radar/tests/test_backtest.py"""
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import backtest  # noqa: E402
+from entry_radar import backtest
+from entry_radar.paths import ROOT
 
 FIX = ROOT / "tests" / "fixtures"
 UNTIL = pd.Timestamp("2026-11-26")

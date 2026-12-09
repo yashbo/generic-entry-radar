@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-DEFAULT_DIR = Path(__file__).resolve().parent / "data" / "orange_book"
+from entry_radar.paths import ROOT
+
+DEFAULT_DIR = ROOT / "data" / "orange_book"
 DATE_FMT = "%b %d, %Y"  # e.g. "Mar 21, 2025"
 
 

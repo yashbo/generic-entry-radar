@@ -9,3 +9,8 @@ data/partd/*.zip
 data/partd/DSD_PTD_*.csv
 
 # Kept: data/orange_book/, data/partd/spend_long.csv, data/piv/, data/model/, data/backtest/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage

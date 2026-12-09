@@ -1,7 +1,7 @@
 """Generic Entry Radar: Streamlit dashboard.
 
 Run from the project folder:
-    python -m streamlit run app.py
+    streamlit run app.py
 """
 from __future__ import annotations
 
@@ -13,17 +13,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
-
-import attractiveness  # noqa: E402
-import entry  # noqa: E402
-import explain  # noqa: E402
-import orange_book  # noqa: E402
-import partd  # noqa: E402
-import piv  # noqa: E402
-import radar  # noqa: E402
-import explanations  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))  # run without installing the package
+from entry_radar import attractiveness, explain, explanations, orange_book, radar
+from entry_radar.paths import ROOT
 
 REAL_DIR = Path(os.environ.get("RADAR_DATA_DIR", orange_book.DEFAULT_DIR))
 DEMO_DIR = ROOT / "tests" / "fixtures" / "orange_book"
@@ -77,7 +69,7 @@ if demo:
     st.warning(
         "Showing **synthetic demo data**. Download the Orange Book zip from "
         "[FDA](https://www.fda.gov/drugs/drug-approvals-and-databases/orange-book-data-files), "
-        "save it in `data/`, run `python fetch_data.py`, then rerun the app."
+        "save it in `data/`, run `python -m entry_radar.fetch_data`, then rerun the app."
     )
 
 
@@ -115,7 +107,7 @@ with st.sidebar:
     st.divider()
     ok, msg = explain.available()
     st.caption(("🟢 LLM explainer: " + msg) if ok else
-               "⚪ AI explanations run locally with Ollama; this copy shows verified briefs instead.")
+               "⚪ AI explanations need a local LLM (Ollama by default, see LLM_PROVIDER); this copy shows verified briefs instead.")
 
 view = table[table["status"].isin(statuses)]
 if q:
@@ -141,7 +133,7 @@ c2.metric("Protected", f"{len(protected):,}")
 c3.metric("Ends ≤ 3 yrs", f"{len(soon):,}")
 c4.metric("…generic likely", f"{(soon['p_generic'] >= 50).sum():,}" if has_model else "n/a",
           help="Of those, how many the model gives ≥ 50% chance of a generic within 2 years. "
-               "Train it with: python attractiveness.py")
+               "Train it with: python -m entry_radar.attractiveness")
 c5.metric("Open, no generic", f"{(table['status'] == 'Open: no listed barrier, no generic').sum():,}")
 n_challenged = protected["piv_first_date"].notna().sum()
 if n_challenged:
@@ -278,7 +270,7 @@ elif not ok:
     st.markdown(explain.brief_as_markdown(facts))
 if ok and st.button("Explain this drug's generic-entry outlook", type="primary"):
     try:
-        with st.spinner(f"Writing and fact-checking with {explain.MODEL} ..."):
+        with st.spinner(f"Writing and fact-checking with {explain.provider().model} ..."):
             text, report = explain.explain_checked(facts)
         if report["fallback"]:
             st.warning("The model's explanation failed the fact check twice, so here is the verified brief instead: "

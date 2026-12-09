@@ -57,7 +57,7 @@ def norm_code(code: str) -> str:
 
 def patent_numbers(text: str) -> dict[str, str]:
     """Normalized patent number -> how it was written."""
-    out = {}
+    out: dict[str, str] = {}
     for m in PATENT_RE.finditer(text):
         if m["re"]:
             n = m["re"].upper()
@@ -73,7 +73,7 @@ def patent_numbers(text: str) -> dict[str, str]:
 
 def exclusivity_codes(text: str) -> dict[str, str]:
     """Normalized code ("EX485") -> how it was written ("ex-485")."""
-    out = {}
+    out: dict[str, str] = {}
     for m in CODE_RE.finditer(text):
         tok = m.group()
         if NOT_CODES.fullmatch(tok):
@@ -146,7 +146,7 @@ def bottom_line_ok(text: str, facts: dict) -> bool | None:
 
 def type_mismatches(text: str, facts: dict) -> list[str]:
     """Patent numbers placed on a line that names a different patent type."""
-    from explain import patent_types
+    from entry_radar.explain import patent_types
     kind = patent_types(facts.get("patents", []))
     bad = []
     for ln in text.splitlines():

@@ -1,17 +1,10 @@
 """Brief builder and grounding checks (no LLM needed).
-Run: python tests/test_grounding.py"""
-import sys
-from pathlib import Path
+Run: python generic_entry_radar/tests/test_grounding.py"""
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import entry  # noqa: E402
-import explain  # noqa: E402
-import grounding  # noqa: E402
-import orange_book  # noqa: E402
+from entry_radar import entry, explain, grounding, orange_book
+from entry_radar.paths import ROOT
 
 TODAY = pd.Timestamp("2026-11-26")
 OB = orange_book.load(ROOT / "tests" / "fixtures" / "orange_book")
@@ -182,7 +175,7 @@ def test_month_and_year_only_bottom_line():
 def test_every_failed_attempt_is_recorded(monkeypatch=None):
     answers = iter(["**Bottom line:** entry on 2031-03-01.", "* Exclusivity code EX-485 applies."])
     real = explain.explain
-    explain.explain = lambda facts: next(answers)
+    explain.explain = lambda facts, prov=None: next(answers)
     try:
         md, report = explain.explain_checked(FACTS)
     finally:

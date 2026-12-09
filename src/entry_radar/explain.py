@@ -6,23 +6,16 @@ the model rewrites that brief for a business reader. Small local models misread 
 (wrong dates, wrong patent types); a pre-digested brief removes that failure mode.
 The legal disclaimer is appended in code so it is always present.
 
-Config (env vars):
-  OLLAMA_HOST     default http://localhost:11434
-  OLLAMA_MODEL    default llama3.2:3b (fits a 4 GB GPU; use llama3.1:8b with more memory)
-  OLLAMA_NUM_CTX  default 4096 (briefs are a few hundred tokens)
+The text generator is a pluggable provider (`entry_radar.llm`): local Ollama by default, no key needed.
+Config: LLM_PROVIDER (ollama|none|anthropic|openai); OLLAMA_HOST, OLLAMA_MODEL, OLLAMA_NUM_CTX for Ollama.
 """
 from __future__ import annotations
 
-import json
-import os
-import time
 from typing import Any, Iterator
 
-import requests
+from entry_radar.llm import LLMProvider, get_provider
+from entry_radar.llm.base import GenerationTimeout, ProviderUnavailable
 
-HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
-MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
-NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "4096"))  # briefs are short; larger spills off a 4 GB GPU
 DISCLAIMER = "_Estimate based on listed Orange Book data only; not legal advice._"
 NO_EXCLUSIVITY = "Exclusivities: none listed"
 MAX_NUMBERS = 3  # patent numbers quoted per barrier type
@@ -152,72 +145,25 @@ def build_brief(facts: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def available() -> tuple[bool, str]:
-    """Return (ok, message). ok is True when the server is up and the model is pulled."""
-    try:
-        r = requests.get(f"{HOST}/api/tags", timeout=3)
-        r.raise_for_status()
-    except requests.RequestException:
-        return False, f"Ollama is not running at {HOST}. Install it from ollama.com, then run `ollama serve`."
-    names = {m.get("name", "") for m in r.json().get("models", [])}
-    if MODEL not in names and f"{MODEL}:latest" not in names:
-        return False, f"Model `{MODEL}` is not pulled. Run `ollama pull {MODEL}` (or set OLLAMA_MODEL)."
-    return True, f"Using {MODEL}"
+def provider() -> LLMProvider:
+    """The configured text generator (LLM_PROVIDER, default local Ollama)."""
+    return get_provider()
 
 
-def _messages(facts: dict[str, Any]) -> list[dict[str, str]]:
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "Brief:\n" + build_brief(facts)}]
+def available(prov: LLMProvider | None = None) -> tuple[bool, str]:
+    """(ok, message) for the configured provider. Never raises."""
+    return (prov or provider()).available()
 
 
-# Hard limits. Without num_predict a small model can fall into a repetition loop and
-# Ollama keeps generating forever (it shifts the context window instead of stopping),
-# so the HTTP read timeout never fires because tokens keep arriving.
-MAX_TOKENS = 450          # the format asks for <200 words (~300 tokens)
-MAX_SECONDS = 90          # wall-clock cap per answer
-
-
-class GenerationTimeout(RuntimeError):
-    pass
-
-
-def _post(facts: dict[str, Any]) -> requests.Response:
-    body = {"model": MODEL, "messages": _messages(facts), "stream": True,
-            "options": {"temperature": 0.1, "num_ctx": NUM_CTX, "num_predict": MAX_TOKENS,
-                        "repeat_penalty": 1.15}}
-    for attempt in range(2):
-        r = requests.post(f"{HOST}/api/chat", json=body, stream=True, timeout=300)
-        # A 5xx usually means the model runner crashed while loading; Ollama restarts it.
-        if r.status_code < 500 or attempt == 1:
-            r.raise_for_status()
-            return r
-        r.close()
-        time.sleep(3)
-    raise RuntimeError("unreachable")
-
-
-def explain_stream(facts: dict[str, Any]) -> Iterator[str]:
+def explain_stream(facts: dict[str, Any], prov: LLMProvider | None = None) -> Iterator[str]:
     """Yield the explanation text as it is generated, then the disclaimer."""
-    start = time.monotonic()
-    with _post(facts) as r:
-        for line in r.iter_lines():
-            if time.monotonic() - start > MAX_SECONDS:
-                # Closing the response makes Ollama abort the generation.
-                raise GenerationTimeout(f"stopped after {MAX_SECONDS}s")
-            if not line:
-                continue
-            chunk = json.loads(line)
-            if "error" in chunk:
-                raise RuntimeError(chunk["error"])
-            piece = chunk.get("message", {}).get("content", "")
-            if piece:
-                yield piece
-            if chunk.get("done"):
-                break
+    prov = prov or provider()
+    yield from prov.stream(SYSTEM, "Brief:\n" + build_brief(facts))
     yield "\n\n" + DISCLAIMER
 
 
-def explain(facts: dict[str, Any]) -> str:
-    return "".join(explain_stream(facts))
+def explain(facts: dict[str, Any], prov: LLMProvider | None = None) -> str:
+    return "".join(explain_stream(facts, prov))
 
 
 def brief_as_markdown(facts: dict[str, Any]) -> str:
@@ -225,22 +171,25 @@ def brief_as_markdown(facts: dict[str, Any]) -> str:
     return "\n".join(f"- {ln}" for ln in build_brief(facts).splitlines()) + "\n\n" + DISCLAIMER
 
 
-def explain_checked(facts: dict[str, Any], attempts: int = 2) -> tuple[str, dict]:
+def explain_checked(facts: dict[str, Any], attempts: int = 2, prov: LLMProvider | None = None) -> tuple[str, dict]:
     """Generate, verify against the brief, retry once, else fall back to the brief itself.
 
     Returns (markdown, report) where report has pass/issues/attempts/fallback/history.
     """
-    import grounding
+    from entry_radar import grounding
 
     brief = build_brief(facts)
     report: dict = {}
     history: list[dict] = []  # every attempt's issues and text, so a failure can be diagnosed later
     for i in range(1, attempts + 1):
         try:
-            text = explain(facts)
+            text = explain(facts, prov)
         except GenerationTimeout as exc:
             report = {"pass": False, "issues": [f"generation {exc}"]}
             text = ""
+        except ProviderUnavailable as exc:  # no generator configured: the verified brief is the answer
+            report = {"pass": False, "issues": [str(exc)], "attempts": i, "fallback": True, "history": history}
+            return brief_as_markdown(facts), report
         else:
             report = grounding.check(text, facts, brief)
         history.append({"attempt": i, "issues": report["issues"], "text": text})

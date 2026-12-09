@@ -1,7 +1,7 @@
 """Pre-written, fact-checked AI explanations for the hosted app (which has no LLM).
 
 Generate locally with Ollama:
-    python explanations.py --limit 300
+    python -m entry_radar.explanations --limit 300
 
 Each drug goes through the same pipeline as the app's Explain button (write, fact-check against
 the brief, one retry). Only answers that pass are stored, together with the brief they were
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
+import os
 import time
 import warnings
 from pathlib import Path
@@ -21,11 +21,8 @@ from typing import Any
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
-
-import explain  # noqa: E402
-import grounding  # noqa: E402
+from entry_radar import explain, grounding
+from entry_radar.paths import ROOT
 
 STORE = ROOT / "data" / "explanations.json"
 FAILURES = ROOT / "data" / "explanation_failures.json"  # why each failed drug failed, attempt by attempt
@@ -77,15 +74,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=300)
     ap.add_argument("--redo", action="store_true", help="Regenerate drugs that already have a stored answer")
-    ap.add_argument("--model", help=f"Ollama model to write with (default {explain.MODEL}, or OLLAMA_MODEL)")
+    ap.add_argument("--model", help=f"Ollama model to write with (default {explain.provider().model}, or OLLAMA_MODEL)")
     ap.add_argument("--only-failed", action="store_true",
                     help="Only retry drugs logged in explanation_failures.json (e.g. with a bigger --model)")
     args = ap.parse_args()
     if args.model:
-        explain.MODEL = args.model
+        os.environ["OLLAMA_MODEL"] = args.model  # read when the provider is built
 
-    import orange_book
-    import radar
+    from entry_radar import orange_book, radar
 
     ok, msg = explain.available()
     if not ok:
@@ -98,7 +94,7 @@ def main() -> int:
     picks = pick(table, today, args.limit)
     if args.only_failed:
         picks = [a for a in failures if a in set(table["appl_no"])]
-        print(f"Retrying {len(picks)} failed drugs with {explain.MODEL}")
+        print(f"Retrying {len(picks)} failed drugs with {explain.provider().model}")
     stats = {"tried": 0, "passed": 0, "failed": 0, "kept": 0}
     t_start = time.time()
     for i, appl_no in enumerate(picks, 1):
@@ -118,13 +114,13 @@ def main() -> int:
             stats["failed"] += 1
             store.pop(appl_no, None)  # never keep an answer that no longer matches
             failures[appl_no] = {"trade_name": facts["trade_name"], "brief": explain.build_brief(facts),
-                                 "model": explain.MODEL, "generated": today.strftime("%Y-%m-%d"),
+                                 "model": explain.provider().model, "generated": today.strftime("%Y-%m-%d"),
                                  "attempts": report["history"]}
             continue
         failures.pop(appl_no, None)
         stats["passed"] += 1
         store[appl_no] = {"trade_name": facts["trade_name"], "text": text, "brief": explain.build_brief(facts),
-                          "model": explain.MODEL, "generated": today.strftime("%Y-%m-%d"),
+                          "model": explain.provider().model, "generated": today.strftime("%Y-%m-%d"),
                           "attempts": report["attempts"]}
         if i % 10 == 0:
             _save(store, stats, failures)
@@ -141,9 +137,9 @@ def load_failures(path: Path = FAILURES) -> dict[str, Any]:
 
 def _save(store: dict[str, Any], stats: dict[str, int], failures: dict[str, Any]) -> None:
     models = sorted({e.get("model", "") for e in store.values()} - {""})
-    STORE.write_text(json.dumps({"model": ", ".join(models) or explain.MODEL, "stats": stats, "explanations": store},
+    STORE.write_text(json.dumps({"model": ", ".join(models) or explain.provider().model, "stats": stats, "explanations": store},
                                 indent=1, ensure_ascii=False), encoding="utf-8")
-    FAILURES.write_text(json.dumps({"model": explain.MODEL, "failures": failures},
+    FAILURES.write_text(json.dumps({"model": explain.provider().model, "failures": failures},
                                    indent=1, ensure_ascii=False), encoding="utf-8")
 
 

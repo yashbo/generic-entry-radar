@@ -1,0 +1,34 @@
+# docker compose up                 -> API on :8000 and dashboard on :8501, no LLM, no keys
+# docker compose --profile llm up   -> adds a local Ollama; pull a model once:
+#                                      docker compose exec ollama ollama pull llama3.2:3b
+services:
+  api:
+    build: .
+    command: ["api"]
+    ports: ["8000:8000"]
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 15s
+      retries: 5
+
+  ui:
+    build: .
+    command: ["ui"]
+    ports: ["8501:8501"]
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+
+volumes:
+  ollama:

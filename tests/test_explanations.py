@@ -1,17 +1,10 @@
 """Stored AI explanations are only shown while they still check out against today's facts.
-Run: python tests/test_explanations.py"""
-import sys
-from pathlib import Path
+Run: python generic_entry_radar/tests/test_explanations.py"""
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import entry  # noqa: E402
-import explain  # noqa: E402
-import explanations  # noqa: E402
-import orange_book  # noqa: E402
+from entry_radar import entry, explain, explanations, orange_book
+from entry_radar.paths import ROOT
 
 TODAY = pd.Timestamp("2026-11-26")
 OB = orange_book.load(ROOT / "tests" / "fixtures" / "orange_book")
@@ -46,7 +39,7 @@ def test_no_answer_stored():
 
 
 def test_pick_puts_soonest_protection_end_first():
-    ob, today = OB, TODAY
+    today = TODAY
     table = T.assign(partd_spend_m=0.0, piv_first_date=pd.NaT)
     picks = explanations.pick(table, today, limit=50)
     prot = table[table["status"] == "Protected"]

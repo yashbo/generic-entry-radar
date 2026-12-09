@@ -6,12 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-import attractiveness
-import backtest
-import entry
-import orange_book
-import partd
-import piv
+from entry_radar import attractiveness, backtest, entry, orange_book, partd, piv
 
 PIV_COLS = ["piv_first_date", "piv_max_andas", "piv_status_180", "piv_ftf_approval", "piv_ftf_marketing",
             "piv_last_qualifying_patent"]

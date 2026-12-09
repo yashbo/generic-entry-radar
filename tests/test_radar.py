@@ -1,19 +1,15 @@
 """The hosted app's numbers must not drift with the wall clock while the data is unchanged.
-Run: python tests/test_radar.py"""
-import sys
+Run: pytest"""
 import warnings
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from entry_radar import attractiveness, orange_book, piv, radar
+from entry_radar.paths import ROOT
+
 warnings.filterwarnings("ignore")
 
-import attractiveness  # noqa: E402
-import orange_book  # noqa: E402
-import piv  # noqa: E402
-import radar  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures" / "orange_book"
 OB = orange_book.load(FIX)

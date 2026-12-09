@@ -11,7 +11,7 @@ from typing import Any
 
 import pandas as pd
 
-from orange_book import OrangeBook
+from entry_radar.orange_book import OrangeBook
 
 ACTIVE_TYPES = {"RX", "OTC"}
 
@@ -154,7 +154,7 @@ def _main_barrier(r: pd.Series) -> str:
     candidates = {k: v for k, v in candidates.items() if pd.notna(v)}
     if not candidates:
         return "None listed"
-    return max(candidates, key=candidates.get)
+    return max(candidates, key=lambda k: candidates[k])
 
 
 def _status(r: pd.Series, today: pd.Timestamp) -> str:

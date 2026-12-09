@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import warnings
 from pathlib import Path
@@ -49,6 +50,13 @@ def current(store: dict[str, Any], facts: dict[str, Any], today: pd.Timestamp | 
     return (e if report["pass"] else None), report
 
 
+def verified(store: dict[str, Any], ob, table: pd.DataFrame, today: pd.Timestamp | None = None) -> set[str]:
+    """NDAs whose stored answer still passes the fact check on today's data (what the app will show)."""
+    import radar
+    present = set(table["appl_no"])
+    return {a for a in store if a in present and current(store, radar.full_facts(ob, table, a), today)[0]}
+
+
 def pick(table: pd.DataFrame, today: pd.Timestamp, limit: int) -> list[str]:
     """Most useful drugs first: protection ending soon, carve-out now, big Medicare spend, PIV challenge."""
     prot = table[table["status"] == "Protected"]
@@ -66,7 +74,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=300)
     ap.add_argument("--redo", action="store_true", help="Regenerate drugs that already have a stored answer")
+    ap.add_argument("--model", help=f"Ollama model to write with (default {explain.provider().model}, or OLLAMA_MODEL)")
+    ap.add_argument("--only-failed", action="store_true",
+                    help="Only retry drugs logged in explanation_failures.json (e.g. with a bigger --model)")
     args = ap.parse_args()
+    if args.model:
+        os.environ["OLLAMA_MODEL"] = args.model  # read when the provider is built
 
     from entry_radar import orange_book, radar
 
@@ -79,6 +92,9 @@ def main() -> int:
     store = load()
     failures = load_failures()
     picks = pick(table, today, args.limit)
+    if args.only_failed:
+        picks = [a for a in failures if a in set(table["appl_no"])]
+        print(f"Retrying {len(picks)} failed drugs with {explain.provider().model}")
     stats = {"tried": 0, "passed": 0, "failed": 0, "kept": 0}
     t_start = time.time()
     for i, appl_no in enumerate(picks, 1):
@@ -120,7 +136,8 @@ def load_failures(path: Path = FAILURES) -> dict[str, Any]:
 
 
 def _save(store: dict[str, Any], stats: dict[str, int], failures: dict[str, Any]) -> None:
-    STORE.write_text(json.dumps({"model": explain.provider().model, "stats": stats, "explanations": store},
+    models = sorted({e.get("model", "") for e in store.values()} - {""})
+    STORE.write_text(json.dumps({"model": ", ".join(models) or explain.provider().model, "stats": stats, "explanations": store},
                                 indent=1, ensure_ascii=False), encoding="utf-8")
     FAILURES.write_text(json.dumps({"model": explain.provider().model, "failures": failures},
                                    indent=1, ensure_ascii=False), encoding="utf-8")

@@ -42,7 +42,7 @@ make ui           # Streamlit dashboard
 make test         # lint-free, typed, pytest
 ```
 
-Without the real Orange Book files the app and API run on a synthetic demo fixture. To use real data, see [Data setup](#data-setup).
+The repo already contains the data the hosted app uses (Orange Book snapshot, Paragraph IV list, Part D spend, trained model and stored AI answers), so everything runs straight away. To refresh the Orange Book, see [Data setup](#data-setup).
 
 ### Docker
 

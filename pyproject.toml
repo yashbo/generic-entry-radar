@@ -24,7 +24,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["regression: replays stored LLM answers through the fact checker (no LLM needed)"]
+markers = ["boot: boots the Streamlit app and pages from a different directory", "regression: replays stored LLM answers through the fact checker (no LLM needed)"]
 pythonpath = ["src"]
 
 [tool.ruff]

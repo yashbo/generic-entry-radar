@@ -52,7 +52,7 @@ def current(store: dict[str, Any], facts: dict[str, Any], today: pd.Timestamp | 
 
 def verified(store: dict[str, Any], ob, table: pd.DataFrame, today: pd.Timestamp | None = None) -> set[str]:
     """NDAs whose stored answer still passes the fact check on today's data (what the app will show)."""
-    import radar
+    from entry_radar import radar
     present = set(table["appl_no"])
     return {a for a in store if a in present and current(store, radar.full_facts(ob, table, a), today)[0]}
 

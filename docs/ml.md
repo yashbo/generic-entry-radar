@@ -1,4 +1,4 @@
-# ML, backtest and LLM-evaluation details
+# Backtest, model and LLM-evaluation details
 
 Moved out of the README. See the [README](../README.md) for the product overview.
 

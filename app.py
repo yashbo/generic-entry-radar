@@ -63,6 +63,7 @@ table = table.assign(ai_answer=table["appl_no"].isin(with_ai))
 st.title("📡 Generic Entry Radar")
 st.caption(
     "Earliest generic entry estimated from FDA Orange Book patents and exclusivities. "
+    "Includes fact-checked AI explanations. "
     "Listed protection only; litigation, settlements and unlisted patents can move real dates. Not legal advice."
 )
 if demo:

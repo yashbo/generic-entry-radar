@@ -31,7 +31,7 @@ def create_app(radar: Radar | None = None) -> FastAPI:
     app = FastAPI(
         title="Generic Entry Radar API",
         version=__version__,
-        description="Generic-entry estimates for FDA Orange Book NDAs, with fact-checked LLM explanations.",
+        description="Generic-entry estimates for FDA Orange Book NDAs, with fact-checked LLM explanations (dev + GenAI project).",
         lifespan=lifespan,
     )
 

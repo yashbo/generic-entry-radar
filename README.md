@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/yashbo/generic-entry-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/yashbo/generic-entry-radar/actions/workflows/ci.yml)
 
-**Live demo:** https://generic-entry-radar.streamlit.app
+**Live demo: [generic-entry-radar.streamlit.app](https://generic-entry-radar.streamlit.app)**
 
-A small data product that estimates when generic competition can enter for every NDA drug in the FDA Orange Book. It exposes the estimates through a **REST API** and a **Streamlit dashboard**, and adds a **fact-checked LLM explainer**: code computes every number, a local model only writes the prose, and a guardrail rejects any answer that contains a date, patent number or code that is not in the source data.
+[![Dashboard screenshot](docs/img/dashboard.png)](https://generic-entry-radar.streamlit.app)
+
+**A dev + GenAI project:** a typed Python package with a FastAPI service, a Streamlit dashboard, Docker and CI, plus a fact-checked LLM explainer. It estimates when generic competition can enter for every NDA drug in the FDA Orange Book. Code computes every number, a swappable LLM provider (local Ollama by default, no API key) only writes the prose, and a guardrail rejects any answer that contains a date, patent number or code that is not in the source data. The guardrail is covered by a regression suite that runs in CI.
 
 ## Architecture
 
@@ -28,7 +30,7 @@ flowchart LR
 | Layer | Where | Notes |
 |---|---|---|
 | Domain logic | `src/entry_radar/entry.py`, `orange_book.py`, `piv.py`, `partd.py` | Pure pandas, tested on a synthetic fixture |
-| Scoring model | `attractiveness.py`, `features.py`, `backtest.py` | Logistic regression on point-in-time features. See [docs/ml.md](docs/ml.md) |
+| Scoring (small scikit-learn model) | `attractiveness.py`, `features.py`, `backtest.py` | Logistic regression on point-in-time features. See [docs/ml.md](docs/ml.md) |
 | GenAI | `explain.py`, `grounding.py`, `explanations.py`, `llm/` | Brief builder, pluggable LLM providers, fact-check guardrail, pre-verified stored answers |
 | API | `src/entry_radar/api/` | FastAPI, Pydantic schemas, OpenAPI docs at `/docs` |
 | UI | `app.py`, `pages/` | Streamlit, reads the same `radar` module as the API |
@@ -82,6 +84,16 @@ Every explanation response says where the text came from (`stored`, `llm` or `br
 ## Why the GenAI part is built this way
 
 Small local models misread raw JSON, so the design is **code analyses, model writes**: `build_brief` computes the dates and groups the patents, the model rewrites the brief, and `grounding.py` rejects any answer with an unsupported date, number, patent or code, a wrong bottom-line date, or a patent under the wrong type. A failed check gets one retry, then the verified brief is shown instead. Answers pre-written for about 300 drugs are re-checked against current data every time they are served. Measured results and the failure analysis are in [docs/ml.md](docs/ml.md).
+
+### How the explainer is tested
+
+The fact-checker is the part most likely to break silently, so it has its own regression suite (`tests/regression/`, run with `pytest -m regression`). It needs no LLM, network or API key, so it runs on every PR in CI:
+
+- **Replay:** every stored model answer (289) is re-checked against the current data and must still verify.
+- **Mutation tests:** fake patent numbers, fake exclusivity codes, wrong dates and invented percentages are injected into each answer, and the checker must catch every one (500+ cases).
+- **No loosening:** recorded evaluation runs are re-scored, and any answer the checker once rejected must still be rejected.
+
+If someone weakens `grounding.py` or changes how briefs are built, CI fails. Unit tests for the checker and the providers (`test_grounding.py`, `test_llm.py`) run alongside it.
 
 ## LLM providers (no key needed)
 

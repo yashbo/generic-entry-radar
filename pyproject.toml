@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "entry-radar"
 version = "0.1.0"
-description = "Generic drug entry estimates from the FDA Orange Book, with a fact-checked LLM explainer."
+description = "Dev + GenAI project: generic drug entry estimates from the FDA Orange Book (FastAPI, Streamlit) with a fact-checked LLM explainer."
 requires-python = ">=3.12"
 dependencies = [
   "pandas", "numpy", "requests", "scikit-learn", "joblib", "openpyxl",
